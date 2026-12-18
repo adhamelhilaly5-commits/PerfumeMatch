@@ -59,10 +59,15 @@ def init_features(app, m):  # m = موديول main.py
     @app.get("/api/firebase/status")
     def firebase_status():
         try:
-            get_db()
+            db_client = get_db()
+            next(db_client.collection(
+                os.environ.get("FIRESTORE_COLLECTION", "perfumes")
+            ).limit(1).stream(), None)
+            app.config["FIREBASE_READY"] = True
+            app.config["FIREBASE_ERROR"] = None
             return jsonify({"status": "ready"})
-        except RuntimeError as error:
-            return jsonify({"message": str(error)}), 503
+        except Exception as error:
+            return firestore_error(error)
 
     admins = {e.strip().lower() for e in os.environ.get("ADMIN_EMAILS", "").split(",") if e.strip()}
     perfume_col = os.environ.get("FIRESTORE_COLLECTION", "perfumes")
@@ -110,6 +115,7 @@ def init_features(app, m):  # m = موديول main.py
 
     def firestore_error(error):
         app.config["FIREBASE_ERROR"] = type(error).__name__
+        app.config["FIREBASE_READY"] = False
         print(f"[features] Firestore unavailable ({type(error).__name__}).")
         return jsonify({"message": "Firestore unavailable"}), 503
 
