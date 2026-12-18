@@ -23,6 +23,7 @@ def health():
         "service": "PerfumeMatch API",
         "ai_ready": engine_ready,
         "embeddings_ready": embeddings_ready,
+        "embeddings_error": embeddings_error,
         "firebase_ready": app.config.get("FIREBASE_READY", False),
         "firebase_error": app.config.get("FIREBASE_ERROR")
     })
@@ -62,21 +63,25 @@ DIM = 384
 engine_ready = False
 embeddings_ready = False
 precomputed_ids = None
+embeddings_error = None
 
 
 def load_precomputed_embeddings():
-    global embeddings_ready, precomputed_ids, perfume_embeddings, id_to_index, all_notes
+    global embeddings_ready, precomputed_ids, perfume_embeddings, id_to_index, all_notes, embeddings_error
     embeddings_file = BASE_DIR / "perfume_embeddings.npy"
     ids_file = BASE_DIR / "perfume_embedding_ids.json"
     if not embeddings_file.exists() or not ids_file.exists():
+        embeddings_error = "missing-files"
         return False
     try:
         arr = np.load(embeddings_file, mmap_mode="r", allow_pickle=False)
         precomputed_ids = json.loads(ids_file.read_text(encoding="utf-8"))
         if arr.shape != (len(precomputed_ids), DIM):
+            embeddings_error = f"shape-mismatch:{arr.shape}"
             return False
         current_ids = [p["id"] for p in perfumes]
         if current_ids != precomputed_ids:
+            embeddings_error = "ids-mismatch"
             return False
         perfume_embeddings = arr
         id_to_index = {p["id"]: i for i, p in enumerate(perfumes)}
@@ -84,6 +89,7 @@ def load_precomputed_embeddings():
         embeddings_ready = True
         return True
     except Exception as error:
+        embeddings_error = type(error).__name__
         print(f"[main] Precomputed embeddings unavailable ({type(error).__name__}).")
         return False
 
