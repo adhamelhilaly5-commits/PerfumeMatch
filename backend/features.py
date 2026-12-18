@@ -16,6 +16,13 @@ from data_source import CACHE_FILE, get_firebase_credential
 
 
 def init_features(app, m):  # m = موديول main.py
+    if os.environ.get("USE_FIREBASE", "1") != "1":
+        @app.get("/api/auth/status")
+        def auth_status_disabled():
+            return jsonify({"message": "Authentication disabled"}), 503
+
+        return
+
     try:
         if not firebase_admin._apps:
             firebase_admin.initialize_app(get_firebase_credential())
