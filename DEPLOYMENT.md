@@ -23,7 +23,7 @@ Set these in the Vercel project dashboard:
 
 Do not set or print `FIREBASE_CREDENTIALS_JSON` in source files or logs.
 
-The root [vercel.json](vercel.json) deploys the React frontend and Flask `/api` function together.
+The root [vercel.json](vercel.json) deploys the React frontend and Flask backend as separate Vercel services.
 The backend uses the quantized ONNX copy of `all-MiniLM-L6-v2` to avoid the PyTorch runtime.
 
 ## Vercel configuration
