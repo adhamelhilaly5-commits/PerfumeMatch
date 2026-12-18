@@ -1,0 +1,264 @@
+
+/* Account Panel */
+
+.account {
+  position: fixed;
+  bottom: 16px;
+  inset-inline-end: 16px;
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.account-box {
+  display: flex;
+  flex-direction: column;
+  gap: .7rem;
+  width: min(360px, calc(100vw - 32px));
+  max-height: 75svh;
+  overflow: auto;
+  padding: 1.2rem;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  box-shadow: var(--lift);
+  animation: rise .35s var(--ease);
+}
+
+.account form {
+  display: flex;
+  flex-direction: column;
+  gap: .5rem;
+  margin: 0;
+}
+
+.account .row,
+.card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .5rem;
+}
+
+.account .row span {
+  flex: 1;
+}
+
+.card-actions button[aria-pressed=true] {
+  background: var(--brown);
+  box-shadow: 0 0 0 3px var(--line);
+}
+
+/* Login Page */
+
+.auth-page {
+  display: grid;
+  place-items: center;
+  min-height: 100svh;
+  padding: 4.5rem 16px 2rem;
+}
+
+.auth-lang {
+  position: fixed;
+  top: 16px;
+  inset-inline-end: 16px;
+}
+
+.auth-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1rem;
+  width: min(440px, 100%);
+  padding: clamp(1.5rem, 5vw, 2.8rem);
+  text-align: center;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 32px;
+  box-shadow: var(--lift);
+  animation: rise .7s var(--ease);
+}
+
+.auth-card img {
+  width: 130px;
+  height: 130px;
+  object-fit: contain;
+  mix-blend-mode: multiply;
+  animation: bob 5s ease-in-out infinite;
+}
+
+.auth-card h1 {
+  font-size: 2.8rem;
+}
+
+.auth-card p {
+  margin: 0;
+  color: var(--muted);
+}
+
+.auth-card form {
+  display: flex;
+  flex-direction: column;
+  gap: .8rem;
+  width: 100%;
+}
+
+.auth-switch {
+  background: transparent;
+  color: var(--brown);
+  text-decoration: underline;
+}
+
+.auth-card small {
+  color: var(--danger);
+}
+
+.auth-loading {
+  width: 140px;
+  animation: pulse 1s ease-in-out infinite alternate;
+}
+
+/* Perfume Details */
+
+.details {
+  width: min(640px, calc(100vw - 24px));
+  max-height: 90svh;
+  padding: 1.6rem;
+  color: var(--ink);
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 28px;
+  box-shadow: var(--lift);
+  animation: pop .35s var(--ease);
+}
+
+.details::backdrop {
+  background: #30241db3;
+  backdrop-filter: blur(5px);
+}
+
+.details img {
+  display: block;
+  width: 100%;
+  height: 240px;
+  object-fit: contain;
+  mix-blend-mode: multiply;
+}
+
+.details h2 {
+  font-size: 2.2rem;
+}
+
+.details dt {
+  font-weight: 600;
+  color: var(--brown);
+}
+
+.details dd {
+  margin: 0 0 .9rem;
+  line-height: 1.8;
+}
+
+/* =========================================
+   New Compact Perfume Card Actions
+   ========================================= */
+
+.compact-card .card-actions {
+  display: grid;
+  grid-template-columns: 36px 36px minmax(0, 1fr);
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  margin: 0;
+}
+
+.compact-card .card-actions > button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  height: 36px;
+  padding: 0 8px;
+  margin: 0;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--field);
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 600;
+  transition: background .2s ease,
+              color .2s ease,
+              border-color .2s ease;
+}
+
+/* Like and Dislike Buttons */
+
+.compact-card .card-actions > button:nth-child(1),
+.compact-card .card-actions > button:nth-child(2) {
+  width: 36px;
+  padding: 0;
+  font-size: 15px;
+}
+
+/* Details Button */
+
+.compact-card .card-actions > button:nth-child(3) {
+  background: var(--ink);
+  color: var(--paper);
+  border-color: var(--ink);
+}
+
+/* Hover Effects */
+
+.compact-card .card-actions > button:hover {
+  background: var(--track);
+  color: var(--ink);
+  border-color: var(--brown);
+}
+
+/* Selected Like or Dislike */
+
+.compact-card .card-actions > button[aria-pressed="true"] {
+  background: var(--brown);
+  color: var(--paper);
+  border-color: var(--brown);
+  box-shadow: none;
+}
+
+/* Feedback Messages */
+
+.compact-card .card-actions > small {
+  grid-column: 1 / -1;
+  text-align: center;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.compact-card .card-actions > small:empty {
+  display: none;
+}
+
+/* Mobile Responsive */
+
+@media (max-width: 600px) {
+
+  .compact-card .card-actions {
+    grid-template-columns: 32px 32px minmax(0, 1fr);
+    gap: 4px;
+  }
+
+  .compact-card .card-actions > button {
+    height: 34px;
+    font-size: 11px;
+    padding: 0 4px;
+  }
+
+  .compact-card .card-actions > button:nth-child(1),
+  .compact-card .card-actions > button:nth-child(2) {
+    width: 32px;
+    font-size: 13px;
+  }
+
+}

@@ -1,0 +1,64 @@
+# Environment and secrets
+.env
+.env.*
+!.env.example
+serviceAccountKey.json
+*serviceAccount*.json
+*firebase-adminsdk*.json
+*credentials*.json
+*.pem
+*.key
+
+# Firebase backups
+firebase_backup_*.json
+
+# Python
+__pycache__/
+*.pyc
+venv/
+.venv/
+env/
+.cache/
+.pytest_cache/
+
+# Frontend
+node_modules/
+dist/
+build/
+
+# IDE
+.vscode/
+.idea/
+
+# Backup files
+*.bak
+*.before-split
+
+# Archives
+*.zip
+*.rar
+*.7z
+
+# Unnecessary datasets
+backend/perfumes.JSON
+backend/perfumes.csv
+backend/gender_review.csv
+backend/perfumes_enriched_updated.csv
+
+# Development scripts
+apply_changes.py
+split_app.py
+backend/enrich_perfumes.py
+backend/upload_to_firebase.py
+backend/scripts/
+
+# Local run instructions
+backend/run*.txt
+frontend/run*.txt
+
+# Logs
+*.log
+
+# System files
+.DS_Store
+Thumbs.db

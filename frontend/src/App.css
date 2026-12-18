@@ -1,0 +1,631 @@
+/* PerfumeMatch — App.css */
+@import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&family=Cormorant+Garamond:wght@500;600;700&family=Inter:wght@400;500;600&display=swap');
+
+:root{
+  --ink:#30241d; --ink-soft:#493327; --brown:#674b37; --muted:#786353;
+  --line:#c5b29b; --line-strong:#aa9681; --paper:#f7f1e8; --field:#fbf7f0;
+  --bg:#eae0d1; --glow:#f4ece0; --track:#ded1bf; --danger:#9c342e;
+  --shadow:0 8px 26px #30241d12; --lift:0 22px 48px #30241d26;
+  --ease:cubic-bezier(.22,.61,.36,1);
+  --display:'Cormorant Garamond','Cairo',serif;
+  --body:'Inter','Cairo',sans-serif;
+}
+@property --p{syntax:'<number>';inherits:true;initial-value:0}
+
+/* الأساسيات */
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;font-size:clamp(15px,.45vw + 9px,19px)}
+body{margin:0;min-width:320px;color:var(--ink);font-family:var(--body);
+  background:radial-gradient(1200px 600px at 50% -5%,var(--glow),var(--bg) 65%) fixed}
+.app{position:relative;overflow-x:clip}
+main{width:min(1440px,100%);margin:auto;padding:0 clamp(16px,4vw,56px)}
+h1,h2,h3{font-family:var(--display);margin:0}
+button{font:inherit;font-weight:600;cursor:pointer;border:1px solid transparent;border-radius:999px;
+  padding:.7rem 1.3rem;background:var(--ink);color:var(--paper);transition:.25s var(--ease)}
+button:active:not(:disabled){transform:scale(.96)}
+button:disabled{cursor:wait;opacity:.7}
+:is(button,a):focus-visible{outline:2px solid var(--ink-soft);outline-offset:3px}
+
+/* خلفية متحركة */
+.ambient{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:-1}
+.ambient span{position:absolute;width:42vmax;aspect-ratio:1;border-radius:50%;
+  background:radial-gradient(circle,#c5b29b66,transparent 68%);animation:drift 18s ease-in-out infinite alternate}
+.ambient span:nth-child(1){top:-10%;left:-10%}
+.ambient span:nth-child(2){top:35%;right:-18%;animation-delay:-6s}
+.ambient span:nth-child(3){bottom:-18%;left:25%;animation-delay:-12s}
+
+/* الناف بار */
+.topbar{position:sticky;top:0;z-index:20;display:flex;justify-content:space-between;align-items:center;
+  padding:.8rem clamp(16px,4vw,56px);transition:.3s var(--ease)}
+.topbar.scrolled{background:#f7f1e8e6;backdrop-filter:blur(12px);box-shadow:var(--shadow);padding-block:.45rem}
+.brand{display:flex;align-items:center;gap:.6rem;color:var(--ink);text-decoration:none;
+  font:700 1.5rem var(--display)}
+.brand img{width:44px;height:44px;object-fit:contain;mix-blend-mode:multiply}
+.lang-toggle{background:transparent;color:var(--ink);border-color:var(--line-strong)}
+.lang-toggle:hover{background:var(--ink);color:var(--paper)}
+
+/* الهيرو: النص في جنب واللوجو في الجنب التاني */
+.hero{display:grid;grid-template-columns:1.1fr .9fr;grid-template-rows:1fr repeat(5,auto) 1fr;
+  column-gap:3rem;align-content:center;justify-items:start;min-height:calc(100svh - 80px);padding-block:2rem 3rem}
+.hero>*{grid-column:1;animation:rise .9s var(--ease) backwards}
+.hero h1{grid-row:2;font-size:clamp(3rem,7vw,6.8rem);line-height:1;direction:ltr}
+.hero .ornament{grid-row:3;width:130px;height:2px;margin:1.4rem 0;
+  background:linear-gradient(90deg,var(--brown),var(--line),var(--brown));animation:grow 1.2s .3s var(--ease) backwards}
+.tagline{grid-row:4;margin:0;font:600 clamp(1.5rem,2.6vw,2.4rem)/1.5 var(--display);color:var(--brown);animation-delay:.2s!important}
+.subtitle{grid-row:5;margin:.6rem 0 0;max-width:34ch;font-size:1.1rem;line-height:1.9;color:var(--muted);animation-delay:.3s!important}
+.hero-cta{grid-row:6;margin-top:1.8rem;display:inline-flex;gap:.8rem;padding:1rem 2.2rem;border-radius:999px;
+  background:var(--ink);color:var(--paper);text-decoration:none;font-weight:600;box-shadow:var(--lift);
+  animation-delay:.4s!important;transition:.3s var(--ease)}
+.hero-cta:hover{background:var(--brown);translate:0 -3px}
+.hero-cta span{animation:bob 1.6s ease-in-out infinite}
+.hero .brand-logo,.hero-notes{grid-column:2;grid-row:1/-1;place-self:center;width:min(100%,460px);aspect-ratio:1}
+.hero .brand-logo{width:min(68%,310px);padding:2rem;object-fit:contain;border-radius:50%;
+  background:var(--paper);box-shadow:var(--lift),0 0 0 14px #f7f1e880;mix-blend-mode:normal;
+  animation:rise 1s var(--ease) backwards,bob 6s 1s ease-in-out infinite}
+.hero-notes{position:relative;animation:none}
+.hero-notes::before{content:'';position:absolute;inset:6%;border:1px dashed var(--line-strong);
+  border-radius:50%;animation:spin 60s linear infinite}
+.hero-notes span{position:absolute;padding:.4rem 1rem;border-radius:999px;background:var(--field);
+  border:1px solid var(--line);box-shadow:var(--shadow);color:var(--brown);animation:bob 5s ease-in-out infinite}
+.hero-notes span:nth-child(1){top:2%;left:42%}
+.hero-notes span:nth-child(2){top:22%;right:0;animation-delay:-1s}
+.hero-notes span:nth-child(3){bottom:22%;right:1%;animation-delay:-2s}
+.hero-notes span:nth-child(4){bottom:2%;left:40%;animation-delay:-3s}
+.hero-notes span:nth-child(5){bottom:22%;left:0;animation-delay:-4s}
+.hero-notes span:nth-child(6){top:22%;left:1%;animation-delay:-2.5s}
+
+/* التبويبات */
+.mode-switch{display:flex;width:fit-content;max-width:100%;margin:0 auto 2rem;padding:6px;gap:6px;
+  background:var(--paper);border:1px solid var(--line);border-radius:999px;box-shadow:var(--shadow);scroll-margin-top:90px}
+.mode-switch button{background:transparent;color:var(--ink);padding:.85rem 1.8rem}
+.mode-switch button.active{background:var(--ink);color:var(--paper)}
+
+/* الفورم والشرح */
+.workspace{display:grid;grid-template-columns:minmax(0,2.1fr) minmax(0,1fr);gap:2rem;align-items:start}
+.preference-form,.aside{background:var(--paper);border:1px solid var(--line);border-radius:28px;
+  padding:clamp(1.2rem,3vw,2.6rem);box-shadow:var(--shadow)}
+.preference-form{display:flex;flex-direction:column;gap:1.5rem;animation:rise .6s var(--ease)}
+.form-head h2{font-size:2.3rem}
+.form-head p{margin:.4rem 0 0;color:var(--muted)}
+.notes-grid{display:grid;grid-template-columns:1fr 1fr;gap:1.2rem}
+.field{display:flex;flex-direction:column;gap:.6rem;min-width:0}
+label,.field-label{font-weight:600;color:var(--ink-soft)}
+input,select,textarea{width:100%;padding:.9rem 1.1rem;font:inherit;color:var(--ink);background:var(--field);
+  border:1px solid var(--line-strong);border-radius:14px;outline:none;transition:.25s var(--ease)}
+:is(input,select,textarea):focus{border-color:var(--ink-soft);box-shadow:0 0 0 4px #49332722}
+textarea{resize:vertical}
+.chip-group,.tags,.pills{display:flex;flex-wrap:wrap;gap:.5rem}
+.chip{background:var(--field);color:var(--ink);border-color:var(--line);padding:.55rem 1.1rem;font-weight:500}
+.chip:hover{border-color:var(--brown);translate:0 -2px}
+.chip.active{background:var(--ink);color:var(--paper);animation:pop .3s var(--ease)}
+.tag{display:inline-flex;align-items:center;gap:.4rem;padding:.3rem .5rem .3rem .9rem;border-radius:999px;
+  background:var(--track);animation:pop .3s var(--ease)}
+.tag.dislike{background:#9c342e18;color:var(--danger)}
+.tag button{padding:0 .35rem;background:transparent;color:inherit}
+.submit-btn{padding:1.15rem;font-size:1.1rem}
+.submit-btn:hover:not(:disabled){background:var(--brown);box-shadow:var(--lift)}
+.submit-btn:disabled{animation:pulse 1s ease-in-out infinite alternate}
+.search-box{position:relative}
+.suggestions{list-style:none;margin:.5rem 0 0;padding:.4rem;max-height:340px;overflow:auto;background:var(--field);
+  border:1px solid var(--line);border-radius:18px;box-shadow:var(--lift);animation:rise .3s var(--ease)}
+.suggestions button{display:flex;align-items:center;gap:.8rem;width:100%;text-align:start;background:transparent;color:var(--ink);border-radius:12px}
+.suggestions button:hover{background:var(--track)}
+.suggestions img{width:44px;height:44px;object-fit:contain;mix-blend-mode:multiply}
+.suggestions small{display:block;color:var(--muted)}
+.aside{position:sticky;top:90px}
+.aside h3{font-size:1.9rem}
+.steps{list-style:none;padding:0}
+.steps li{display:flex;gap:1rem;padding-block:.8rem}
+.step-num{flex:none;display:grid;place-items:center;width:2.4rem;height:2.4rem;border-radius:50%;background:var(--ink);color:var(--paper)}
+.steps h4{margin:.2rem 0}
+.steps p,.aside-quote{margin:0;color:var(--muted);line-height:1.8}
+.aside-quote{font:600 1.2rem/1.8 var(--display)}
+.error{margin:1.5rem auto;max-width:720px;padding:1rem;text-align:center;color:var(--danger);
+  background:#9c342e14;border-radius:14px;animation:shake .45s}
+
+/* النتائج */
+.results-anchor{scroll-margin-top:80px;padding-top:2.5rem}
+.results>h2{text-align:center;font-size:2.8rem;margin:1.5rem 0 2rem}
+.empty{text-align:center;color:var(--muted)}
+.selected-perfume{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:2rem;
+  padding:2rem;background:var(--ink);color:var(--paper);border-radius:28px;animation:pop .6s var(--ease)}
+.selected-perfume img{width:160px;height:180px;object-fit:contain;background:var(--paper);border-radius:18px;padding:8px}
+.selected-perfume h3{font-size:2.6rem}
+.recommendations{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,310px),1fr));gap:1.6rem}
+.perfume-card,.skeleton-card{border-radius:24px;border:1px solid var(--line);
+  animation:rise .7s calc(var(--i,0)*110ms) var(--ease) backwards}
+.skeleton-card{height:380px;background:linear-gradient(100deg,var(--paper) 30%,var(--track) 50%,var(--paper) 70%) 0/200% 100%;
+  animation:shimmer 1.3s linear infinite}
+.perfume-card{position:relative;display:flex;flex-direction:column;gap:.5rem;min-width:0;padding:1.6rem;
+  background:var(--paper);box-shadow:var(--shadow);transition:.35s var(--ease)}
+.perfume-card:hover{translate:0 -8px;box-shadow:var(--lift);border-color:var(--line-strong)}
+.rank{position:absolute;top:1rem;inset-inline-start:1rem;z-index:1;display:grid;place-items:center;
+  width:2.2rem;height:2.2rem;border-radius:50%;background:var(--ink);color:var(--paper)}
+.card-media{height:220px}
+.card-media img{width:100%;height:100%;object-fit:contain;mix-blend-mode:multiply;transition:.5s var(--ease)}
+.perfume-card:hover .card-media img{scale:1.08;rotate:-2deg}
+.perfume-card h3{font-size:1.8rem;margin-top:1.4rem}
+.card-media+h3{margin-top:0!important}
+.house{margin:0;color:var(--muted)}
+.family-tag,.pill{padding:.25rem .75rem;border-radius:999px;background:var(--track);font-size:.85rem}
+.family-tag{align-self:flex-start}
+.pill.hl{background:var(--ink);color:var(--paper)}
+.score{display:flex;align-items:center;gap:1rem}
+.ring{display:grid;place-items:center;width:76px;height:76px;border-radius:50%;--p:var(--score);
+  background:radial-gradient(var(--paper) 58%,transparent 60%),conic-gradient(var(--brown) calc(var(--p)*1%),var(--track) 0);
+  font-weight:600;animation:fill 1.4s .3s var(--ease) backwards}
+.score-text strong{display:none}
+.perfume-card h4{margin:.8rem 0 0;padding-top:.8rem;border-top:1px dashed var(--line)}
+.perfume-card ul{margin:0;padding-inline-start:1.1rem;color:var(--muted);line-height:1.8}
+.perfume-card .alt-list{list-style:none;padding:0}
+.alt-list li{display:flex;align-items:center;gap:.7rem;padding-block:.35rem}
+.alt-thumb{width:42px;height:42px;object-fit:contain;mix-blend-mode:multiply}
+.alt-meta{flex:1;min-width:0}
+.alt-meta span{display:block;font-size:.85rem}
+.buy-link{margin-top:auto;padding:.85rem;text-align:center;border:1px solid var(--ink);border-radius:999px;
+  color:var(--ink);text-decoration:none;font-weight:600;transition:.25s}
+.buy-link:hover{background:var(--ink);color:var(--paper)}
+footer{margin-top:4rem;padding:2.5rem 1rem;text-align:center;background:var(--ink);color:var(--line)}
+.footer-brand{font:700 2rem var(--display);color:var(--paper);margin:0}
+
+/* ظهور تدريجي مع السكرول */
+@supports (animation-timeline:view()){
+  .mode-switch,.steps li,.aside-quote{animation:rise linear both;animation-timeline:view();animation-range:entry 0% entry 90%}
+}
+
+/* الحركات */
+@keyframes rise{from{opacity:0;transform:translateY(30px)}}
+@keyframes pop{from{opacity:0;transform:scale(.8)}}
+@keyframes grow{from{transform:scaleX(0)}}
+@keyframes bob{50%{transform:translateY(-10px)}}
+@keyframes spin{to{rotate:360deg}}
+@keyframes drift{to{transform:translate(12vw,8vh) scale(1.2)}}
+@keyframes shimmer{to{background-position:-200% 0}}
+@keyframes pulse{to{opacity:.45}}
+@keyframes fill{from{--p:0}}
+@keyframes shake{25%,75%{translate:-7px}50%{translate:7px}}
+
+/* تابلت */
+@media (max-width:950px){
+  .workspace{grid-template-columns:1fr}
+  .aside{position:static}
+  .hero{grid-template-columns:1fr;grid-template-rows:none;justify-items:center;text-align:center;min-height:0}
+  .hero>*,.hero h1,.hero .ornament,.tagline,.subtitle,.hero-cta{grid-column:1;grid-row:auto}
+  .hero .brand-logo,.hero-notes{grid-column:1;grid-row:1;width:min(88vw,360px)}
+  .hero .brand-logo{width:min(56vw,230px)}
+}
+/* موبايل */
+@media (max-width:600px){
+  .notes-grid{grid-template-columns:1fr}
+  .mode-switch{flex-direction:column;width:100%;border-radius:26px}
+  .hero-notes span{font-size:.8rem;padding:.25rem .7rem}
+  .brand span{font-size:1.2rem}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+}
+
+/* حقوق الملكية */
+footer .copyright{margin:1.2rem auto 0;padding-top:1.2rem;max-width:520px;border-top:1px solid #c5b29b40;line-height:1.9}
+.footer-mail{display:inline-block;margin-top:.6rem;color:var(--paper);text-decoration:none;border-bottom:1px solid var(--line);transition:.25s var(--ease)}
+.footer-mail:hover{translate:0 -3px;border-color:var(--paper)}
+footer .footer-mail:focus-visible{outline-color:var(--paper)}
+
+/* =========================================
+   Compact Perfume Cards
+   ========================================= */
+
+.recommendations.compact-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1rem;
+  align-items: start;
+}
+
+.perfume-card.compact-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  padding: 0;
+  min-width: 0;
+  min-height: 390px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--paper);
+  box-shadow: var(--shadow);
+  overflow: hidden;
+  transition: transform .25s ease,
+              box-shadow .25s ease;
+}
+
+.perfume-card.compact-card:hover {
+  translate: none;
+  transform: translateY(-4px);
+  box-shadow: var(--lift);
+}
+
+/* Product Image */
+
+.compact-card .compact-media {
+  position: relative;
+  height: 165px;
+  min-height: 165px;
+  padding: 22px 24px 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(
+    180deg,
+    var(--field),
+    var(--paper)
+  );
+}
+
+.compact-card .compact-media img {
+  width: 100%;
+  height: 100%;
+  max-width: 150px;
+  object-fit: contain;
+  mix-blend-mode: multiply;
+  transition: transform .3s ease;
+}
+
+.compact-card:hover .compact-media img {
+  scale: 1;
+  rotate: 0deg;
+  transform: scale(1.05);
+}
+
+.compact-card .rank {
+  top: 10px;
+  inset-inline-start: 10px;
+  width: 25px;
+  height: 25px;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.compact-placeholder {
+  width: 100%;
+  height: 100%;
+  display: grid;
+  place-items: center;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+/* Match Percentage */
+
+.compact-match {
+  position: absolute;
+  top: 10px;
+  inset-inline-end: 10px;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 9px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--paper);
+  color: var(--brown);
+  font-size: 10px;
+}
+
+.compact-match strong {
+  font-size: 12px;
+  font-weight: 700;
+}
+
+/* Card Body */
+
+.compact-body {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  gap: 10px;
+  padding: 12px 14px 14px;
+}
+
+.compact-heading {
+  text-align: center;
+}
+
+.compact-card .compact-heading h3 {
+  margin: 0;
+  font-size: 1.4rem;
+  line-height: 1.25;
+  font-weight: 700;
+  min-height: 2.5em;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.compact-card .house {
+  margin-top: 4px;
+  font-size: 11px;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Fragrance Family */
+
+.compact-meta {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  flex-wrap: wrap;
+  min-height: 24px;
+  gap: 4px;
+}
+
+.compact-card .family-tag {
+  align-self: center;
+  padding: 4px 10px;
+  font-size: 10px;
+  background: var(--track);
+  color: var(--brown);
+}
+
+.compact-card .score-note {
+  margin: 0;
+  font-size: 10px;
+  color: var(--muted);
+}
+
+/* Fragrance Notes */
+
+.compact-card .compact-notes {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+  min-height: 28px;
+}
+
+.compact-card .pill {
+  font-size: 10px;
+  padding: 4px 8px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.compact-card .pill.more {
+  background: transparent;
+  border: 1px solid var(--line);
+  color: var(--brown);
+}
+
+/* Expandable Details */
+
+.compact-details {
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+}
+
+.compact-details summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 2px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--brown);
+  cursor: pointer;
+  list-style: none;
+  user-select: none;
+}
+
+.compact-details summary::-webkit-details-marker {
+  display: none;
+}
+
+.compact-details summary::marker {
+  content: '';
+}
+
+.compact-details summary:hover {
+  color: var(--ink);
+}
+
+.compact-details summary:focus-visible {
+  outline: 2px solid var(--brown);
+  outline-offset: 2px;
+}
+
+.compact-chevron {
+  font-size: 18px;
+  line-height: 1;
+  transition: transform .25s ease;
+}
+
+.compact-details[open] .compact-chevron {
+  transform: rotate(180deg);
+}
+
+.compact-details-content {
+  padding: 0 2px 12px;
+  max-height: 320px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--line) transparent;
+}
+
+.compact-card .detail-section {
+  padding: 8px 0;
+}
+
+.compact-card .detail-section h4 {
+  margin: 0 0 8px;
+  padding: 0;
+  border: none;
+  font-size: 12px;
+  color: var(--ink);
+}
+
+.compact-card .detail-section ul {
+  font-size: 11px;
+  line-height: 1.8;
+}
+
+.compact-card .detail-section .pills {
+  gap: 4px;
+}
+
+/* Similar Perfumes */
+
+.compact-card .alt-list {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.compact-card .alt-list li {
+  padding: 6px 0;
+  gap: 6px;
+  border-bottom: 1px solid var(--track);
+}
+
+.compact-card .alt-list li:last-child {
+  border-bottom: 0;
+}
+
+.compact-card .alt-thumb {
+  width: 30px;
+  height: 38px;
+  flex-shrink: 0;
+  object-fit: contain;
+}
+
+.compact-card .alt-meta {
+  min-width: 0;
+}
+
+.compact-card .alt-meta strong {
+  display: block;
+  font-size: 11px;
+  overflow-wrap: anywhere;
+}
+
+.compact-card .alt-meta span {
+  font-size: 10px;
+  color: var(--muted);
+}
+
+.compact-card .alt-list em {
+  font-size: 10px;
+  font-style: normal;
+  color: var(--brown);
+  white-space: nowrap;
+}
+
+/* Card Actions */
+
+.compact-footer {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: auto;
+}
+
+.compact-actions {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-width: 0;
+}
+
+.compact-actions button {
+  font-size: 11px;
+  padding: 7px 11px;
+}
+
+.compact-card .buy-link {
+  display: block;
+  width: 100%;
+  margin: 0;
+  padding: 9px 6px;
+  font-size: 11px;
+  font-weight: 600;
+  border: 1px solid var(--brown);
+  border-radius: 999px;
+  text-align: center;
+  color: var(--ink);
+  transition: background .25s ease,
+              color .25s ease;
+}
+
+.compact-card .buy-link:hover {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+/* Loading Cards */
+
+.results-anchor .skeleton-card {
+  height: 390px;
+  border-radius: 18px;
+}
+
+/* Tablet and Small Desktop */
+
+@media (max-width: 1150px) {
+  .recommendations.compact-grid {
+    grid-template-columns:
+      repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 850px) {
+  .recommendations.compact-grid {
+    grid-template-columns:
+      repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+}
+
+/* Mobile */
+
+@media (max-width: 600px) {
+  .recommendations.compact-grid {
+    gap: 10px;
+  }
+
+  .perfume-card.compact-card {
+    min-height: 350px;
+    border-radius: 14px;
+  }
+
+  .compact-card .compact-media {
+    height: 140px;
+    min-height: 140px;
+    padding: 25px 15px 5px;
+  }
+
+  .compact-body {
+    padding: 10px;
+    gap: 8px;
+  }
+
+  .compact-card .compact-heading h3 {
+    font-size: 1.15rem;
+  }
+
+  .compact-actions button {
+    padding: 6px 8px;
+    font-size: 10px;
+  }
+}
+
+@media (max-width: 380px) {
+  .recommendations.compact-grid {
+    grid-template-columns: 1fr;
+  }
+}

@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+.env
+serviceAccountKey.json
+*firebase-adminsdk*.json
+.cache/
+image_map.json
