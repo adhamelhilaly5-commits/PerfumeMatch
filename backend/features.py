@@ -3,6 +3,8 @@ import hashlib
 import os
 import secrets
 import uuid
+import time
+from datetime import datetime, timedelta, timezone
 from functools import wraps
 
 import firebase_admin
@@ -12,7 +14,11 @@ from google.api_core.exceptions import AlreadyExists
 from itsdangerous import BadData, URLSafeTimedSerializer
 from werkzeug.security import check_password_hash, generate_password_hash
 
-from data_source import CACHE_FILE, get_firebase_credential
+from data_source import (
+    CACHE_FILE,
+    apply_perfume_mutation,
+    get_firebase_credential,
+)
 
 
 def init_features(app, m):  # m = موديول main.py
@@ -25,9 +31,35 @@ def init_features(app, m):  # m = موديول main.py
 
         return
 
-    db_state = {"client": None}
+    db_state = {"client": None, "user_cache": {}, "quota_block_until": 0}
+
+    def quota_reset_text():
+        now = datetime.now(timezone.utc)
+        pacific = now.astimezone(timezone(timedelta(hours=-8)))
+        reset = pacific.replace(hour=0, minute=0, second=0, microsecond=0)
+        if reset <= pacific:
+            reset += timedelta(days=1)
+        utc_reset = reset.astimezone(timezone.utc)
+        return utc_reset.isoformat(timespec="minutes")
+
+    def quota_reset_timestamp():
+        now = datetime.now(timezone.utc)
+        pacific = now.astimezone(timezone(timedelta(hours=-8)))
+        reset = pacific.replace(hour=0, minute=0, second=0, microsecond=0)
+        if reset <= pacific:
+            reset += timedelta(days=1)
+        return reset.astimezone(timezone.utc).timestamp()
+
+    def is_quota_error(error):
+        return (
+            error.__class__.__name__ == "ResourceExhausted"
+            or getattr(error, "code", lambda: None)() == "resource-exhausted"
+            or "quota" in str(error).lower()
+        )
 
     def get_db():
+        if db_state["quota_block_until"] > time.time():
+            raise RuntimeError("Firestore daily quota exhausted")
         if db_state["client"] is not None:
             return db_state["client"]
         try:
@@ -40,6 +72,8 @@ def init_features(app, m):  # m = موديول main.py
         except Exception as error:
             app.config["FIREBASE_READY"] = False
             app.config["FIREBASE_ERROR"] = type(error).__name__
+            if is_quota_error(error):
+                db_state["quota_block_until"] = quota_reset_timestamp()
             raise RuntimeError("Firebase unavailable") from error
 
     class LazyFirestore:
@@ -59,10 +93,7 @@ def init_features(app, m):  # m = موديول main.py
     @app.get("/api/firebase/status")
     def firebase_status():
         try:
-            db_client = get_db()
-            next(db_client.collection(
-                os.environ.get("FIRESTORE_COLLECTION", "perfumes")
-            ).limit(1).stream(), None)
+            get_db()
             app.config["FIREBASE_READY"] = True
             app.config["FIREBASE_ERROR"] = None
             return jsonify({"status": "ready"})
@@ -100,7 +131,6 @@ def init_features(app, m):  # m = موديول main.py
         return db.collection("users").document(g.user["uid"])
 
     def rebuild():
-        m.rebuild_engine()
         CACHE_FILE.unlink(missing_ok=True)
 
     def credentials_from_request():
@@ -116,6 +146,14 @@ def init_features(app, m):  # m = موديول main.py
     def firestore_error(error):
         app.config["FIREBASE_ERROR"] = type(error).__name__
         app.config["FIREBASE_READY"] = False
+        if is_quota_error(error):
+            db_state["quota_block_until"] = quota_reset_timestamp()
+            reset_at = quota_reset_text()
+            print(f"[features] Firestore quota exhausted; retries paused until {reset_at}.")
+            return jsonify({
+                "message": "Login temporarily unavailable because the free Firestore quota is exhausted.",
+                "retry_after": reset_at,
+            }), 503
         print(f"[features] Firestore unavailable ({type(error).__name__}).")
         return jsonify({"message": "Firestore unavailable"}), 503
 
@@ -124,20 +162,29 @@ def init_features(app, m):  # m = موديول main.py
         email, password, uid = credentials_from_request()
         if "@" not in email or len(password) < 6:
             return jsonify({"message": "Invalid email or password"}), 400
+        password_hash = generate_password_hash(password)
         try:
             db.collection("users").document(uid).create(
-                {"email": email, "password": generate_password_hash(password)})
+                {"email": email, "password": password_hash})
         except AlreadyExists:
             return jsonify({"message": "Email already registered"}), 409
         except Exception as error:
             return firestore_error(error)
+        db_state["user_cache"][uid] = {
+            "email": email,
+            "password": password_hash,
+        }
         return session(uid, email)
 
     @app.post("/api/auth/login")
     def login():
         email, password, uid = credentials_from_request()
         try:
-            data = db.collection("users").document(uid).get().to_dict() or {}
+            data = db_state["user_cache"].get(uid)
+            if data is None:
+                data = db.collection("users").document(uid).get().to_dict() or {}
+                if data:
+                    db_state["user_cache"][uid] = data
         except Exception as error:
             return firestore_error(error)
         if not data.get("password") or not check_password_hash(data["password"], password):
@@ -216,8 +263,13 @@ def init_features(app, m):  # m = موديول main.py
         if not perfume["gender"]:
             return jsonify({"message": "Select fragrance gender"}), 400
         perfume["id"] = uuid.uuid4().hex
-        db.collection(perfume_col).document(perfume["id"]).set(perfume)
+        try:
+            db.collection(perfume_col).document(perfume["id"]).set(perfume)
+        except Exception as error:
+            return firestore_error(error)
+        apply_perfume_mutation("add", perfume)
         m.perfumes.append(perfume)
+        m.add_perfume_runtime(perfume)
         rebuild()
         return jsonify({"message": "Added"}), 201
 
@@ -226,8 +278,13 @@ def init_features(app, m):  # m = موديول main.py
     def delete_perfume(pid):
         if pid not in m.id_to_index:
             return jsonify({"message": "Perfume not found"}), 404
-        db.collection(perfume_col).document(pid).delete()
+        try:
+            db.collection(perfume_col).document(pid).delete()
+        except Exception as error:
+            return firestore_error(error)
+        apply_perfume_mutation("delete", pid)
         m.perfumes.pop(m.id_to_index[pid])
+        m.delete_perfume_runtime(pid)
         rebuild()
         return jsonify({"message": "Deleted"})
 

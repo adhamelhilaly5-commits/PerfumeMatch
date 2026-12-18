@@ -123,9 +123,7 @@ def ensure_engine():
         engine_ready = True
         if not embeddings_ready:
             if not load_precomputed_embeddings():
-                if not load_precomputed_embeddings():
-                    if not load_precomputed_embeddings():
-                        rebuild_engine()
+                rebuild_engine()
         return
     except Exception:
         pass
@@ -175,6 +173,48 @@ def rebuild_engine():
     vectors = [normalize(sum((lookup[text] * weight for text, weight in group),
                              np.zeros(DIM, dtype=np.float32))) for group in groups]
     perfume_embeddings = np.asarray(vectors, dtype=np.float32).reshape(-1, DIM)
+
+
+def add_perfume_runtime(perfume):
+    global embeddings_ready
+    ensure_engine()
+    if model is None:
+        return
+    texts = []
+    layers = [
+        (split_list(perfume.get(layer + "_notes", "")), weight)
+        for layer, weight in PYRAMID_WEIGHTS.items()
+    ]
+    layers = [(notes, weight) for notes, weight in layers if notes]
+    if not layers:
+        layers = [(get_notes(perfume), 1)]
+    for notes, _ in layers:
+        texts.append(note_text(notes))
+    encoded = model.encode(texts, batch_size=32, normalize_embeddings=True,
+                           convert_to_numpy=True, show_progress_bar=False)
+    vector = np.zeros(DIM, dtype=np.float32)
+    for row, (_, weight) in enumerate(layers):
+        vector += encoded[row] * weight
+    norm = np.linalg.norm(vector)
+    vector = vector / norm if norm else vector
+    if embeddings_ready:
+        global perfume_embeddings, id_to_index, all_notes
+        perfume_embeddings = np.vstack([perfume_embeddings, vector.astype(np.float32)])
+    else:
+        perfume_embeddings = np.vstack([perfume_embeddings, vector.astype(np.float32)])
+        embeddings_ready = True
+    id_to_index = {p["id"]: i for i, p in enumerate(perfumes)}
+    all_notes = set().union(*(get_notes(p) for p in perfumes))
+
+
+def delete_perfume_runtime(perfume_id):
+    global perfume_embeddings, id_to_index, all_notes
+    index = id_to_index.get(perfume_id)
+    if index is None:
+        return
+    perfume_embeddings = np.delete(perfume_embeddings, index, axis=0)
+    id_to_index = {p["id"]: i for i, p in enumerate(perfumes)}
+    all_notes = set().union(*(get_notes(p) for p in perfumes))
 
 
 if not load_precomputed_embeddings():

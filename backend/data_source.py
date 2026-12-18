@@ -30,6 +30,11 @@ CACHE_FILE = (
     if os.environ.get("VERCEL")
     else BASE_DIR / ".cache" / "perfumes.json"
 )
+PERFUME_MUTATIONS_FILE = (
+    Path("/tmp/perfume_mutations.json")
+    if os.environ.get("VERCEL")
+    else BASE_DIR / ".cache" / "perfume_mutations.json"
+)
 
 
 def _clean(record):
@@ -93,6 +98,36 @@ def _write_cache(rows):
         pass
 
 
+def read_perfume_mutations():
+    try:
+        if not PERFUME_MUTATIONS_FILE.exists():
+            return []
+        value = json.loads(PERFUME_MUTATIONS_FILE.read_text(encoding="utf-8"))
+        return value if isinstance(value, list) else []
+    except Exception:
+        return []
+
+
+def apply_perfume_mutation(action, perfume):
+    mutations = read_perfume_mutations()
+    if action == "delete":
+        perfume_id = str(perfume)
+        mutations = [item for item in mutations if item.get("action") != "delete" or item.get("id") != perfume_id]
+        mutations.append({"action": "delete", "id": perfume_id})
+    else:
+        perfume_id = str(perfume.get("id", ""))
+        mutations = [item for item in mutations if item.get("action") != "add" or item.get("id") != perfume_id]
+        mutations.append({"action": "add", "perfume": perfume, "id": perfume_id})
+    try:
+        PERFUME_MUTATIONS_FILE.parent.mkdir(exist_ok=True)
+        PERFUME_MUTATIONS_FILE.write_text(
+            json.dumps(mutations, ensure_ascii=False),
+            encoding="utf-8",
+        )
+    except Exception:
+        pass
+
+
 def load_perfumes():
     rows, source = None, "csv"
 
@@ -104,6 +139,17 @@ def load_perfumes():
     if not rows:
         rows = _load_csv()
         source = "csv"
+
+    mutations = read_perfume_mutations()
+    for mutation in mutations:
+        if mutation.get("action") == "delete":
+            rows = [row for row in rows if row.get("id") != mutation.get("id")]
+        elif mutation.get("action") == "add":
+            perfume = mutation.get("perfume")
+            if isinstance(perfume, dict):
+                perfume = _clean(perfume)
+                rows = [row for row in rows if row.get("id") != perfume.get("id")]
+                rows.append(perfume)
 
     # الصورة: Cloudinary أولًا ثم الرابط القديم
     for row in rows:
