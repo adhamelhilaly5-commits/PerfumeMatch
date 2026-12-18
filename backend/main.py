@@ -20,7 +20,7 @@ def health():
     return jsonify({
         "status": "ok",
         "service": "PerfumeMatch API",
-        "ai_ready": model is not None
+        "ai_ready": engine_ready
     })
 
 
@@ -53,22 +53,23 @@ def get_notes(perfume):
 # Semantic recommendation engine
 PYRAMID_WEIGHTS = {"top": 1, "heart": 2, "base": 3}
 MODEL_NAME = "sentence-transformers/all-MiniLM-L6-v2"
-try:
-    from onnx_engine import OnnxSentenceEncoder
-    model = OnnxSentenceEncoder(BASE_DIR / "onnx_model")
-    DIM = model.dimension
-except Exception as error:
+model = None
+DIM = 384
+engine_ready = False
+
+
+def ensure_engine():
+    global model, DIM, engine_ready
+    if engine_ready:
+        return
     try:
-        from sentence_transformers import SentenceTransformer
-        model = SentenceTransformer(MODEL_NAME, device="cpu")
-        DIM = model.get_sentence_embedding_dimension()
-    except Exception as fallback_error:
-        print(
-            "[main] Sentence-BERT unavailable; recommendation engine disabled "
-            f"({type(error).__name__}/{type(fallback_error).__name__})."
-        )
-        model = None
-        DIM = 384
+        from onnx_engine import OnnxSentenceEncoder
+        model = OnnxSentenceEncoder(BASE_DIR / "onnx_model")
+        DIM = model.dimension
+        rebuild_engine()
+        engine_ready = True
+    except Exception as error:
+        print(f"[main] Sentence-BERT unavailable ({type(error).__name__}).")
 
 
 def normalize(vector):
@@ -90,6 +91,11 @@ def rebuild_engine():
         if not layers and get_notes(perfume):
             layers = [(get_notes(perfume), 1)]
         groups.append([(note_text(notes), weight) for notes, weight in layers])
+    id_to_index = {p["id"]: i for i, p in enumerate(perfumes)}
+    all_notes = set().union(*(get_notes(p) for p in perfumes))
+    if model is None:
+        perfume_embeddings = np.zeros((len(perfumes), DIM), dtype=np.float32)
+        return
     texts = sorted({text for group in groups for text, _ in group})
     encoded = (
         model.encode(texts, batch_size=32, normalize_embeddings=True,
@@ -100,8 +106,9 @@ def rebuild_engine():
     vectors = [normalize(sum((lookup[text] * weight for text, weight in group),
                              np.zeros(DIM, dtype=np.float32))) for group in groups]
     perfume_embeddings = np.asarray(vectors, dtype=np.float32).reshape(-1, DIM)
-    id_to_index = {p["id"]: i for i, p in enumerate(perfumes)}
-    all_notes = set().union(*(get_notes(p) for p in perfumes))
+
+
+rebuild_engine()
 
 
 @lru_cache(maxsize=256)
@@ -117,9 +124,6 @@ def user_cosine_scores(liked_notes):
         return np.zeros(len(perfumes), dtype=np.float32)
     user_vector = encode_preferences(tuple(sorted(liked_notes)))
     return np.clip(perfume_embeddings @ user_vector, 0, 1)
-
-
-rebuild_engine()
 
 
 def similar_to(index, exclude_notes=None, limit=5, gender=""):
@@ -173,6 +177,7 @@ def home():
 
 @app.route("/api/search", methods=["GET"])
 def search():
+    ensure_engine()
     name = request.args.get("name", "").strip().lower()
 
     if not name:
@@ -229,6 +234,7 @@ def preferences():
 
 @app.route("/api/recommend", methods=["POST"])
 def recommend():
+    ensure_engine()
     data = request.get_json(silent=True) or {}
 
     raw_gender = str(data.get("gender", "")).strip()
@@ -440,6 +446,7 @@ def suggestions():
 
 @app.route("/api/similar", methods=["GET"])
 def similar():
+    ensure_engine()
     perfume_id = request.args.get("id", "")
 
     index = id_to_index.get(perfume_id)
