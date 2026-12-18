@@ -227,7 +227,10 @@ const ERRORS = {
   'Wrong email or password': 'الإيميل أو كلمة السر غلط',
   'Email already registered': 'الإيميل ده مسجل قبل كده',
   'Invalid email or password': 'اكتب إيميل صحيح وكلمة سر 6 حروف على الأقل',
-  'Server unavailable': 'السيرفر مش شغال، شغّل الـ backend'
+  'Server unavailable': 'السيرفر مش شغال، شغّل الـ backend',
+  'Firestore unavailable': 'الخدمة مؤقتًا غير متاحة بسبب حد قاعدة البيانات المجانية',
+  'Login temporarily unavailable because the free Firestore quota is exhausted.':
+    'محاولة تسجيل الدخول مؤقتة غير متاحة لأن الحد المجاني للبيانات انتهى'
 }
 
 function LoginPage() {
