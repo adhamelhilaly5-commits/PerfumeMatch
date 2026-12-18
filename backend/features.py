@@ -260,7 +260,9 @@ def init_features(app, m):  # m = موديول main.py
                 stored = user_doc().get().to_dict()["preferences"]
                 request._cached_json = (stored, stored)  # المحرك يستخدم النسخة المخزنة
             except Exception as error:
-                return firestore_error(error)
+                app.config["FIREBASE_ERROR"] = type(error).__name__
+                app.config["FIREBASE_READY"] = False
+                print(f"[features] Preference persistence unavailable ({type(error).__name__}); continuing recommendation.")
         return original_recommend()
 
     app.view_functions["recommend"] = recommendation
