@@ -17,6 +17,7 @@ from data_source import CACHE_FILE, get_firebase_credential
 
 def init_features(app, m):  # m = موديول main.py
     if os.environ.get("USE_FIREBASE", "1") != "1":
+        app.config["FIREBASE_READY"] = False
         @app.get("/api/auth/status")
         def auth_status_disabled():
             return jsonify({"message": "Authentication disabled"}), 503
@@ -28,6 +29,7 @@ def init_features(app, m):  # m = موديول main.py
             firebase_admin.initialize_app(get_firebase_credential())
         db = firestore.client()
     except Exception as error:
+        app.config["FIREBASE_READY"] = False
         print(f"[features] Firebase unavailable; auth features disabled ({type(error).__name__}).")
         db = None
 
@@ -36,6 +38,7 @@ def init_features(app, m):  # m = موديول main.py
             return jsonify({"message": "Authentication unavailable"}), 503
 
         return
+    app.config["FIREBASE_READY"] = True
     admins = {e.strip().lower() for e in os.environ.get("ADMIN_EMAILS", "").split(",") if e.strip()}
     perfume_col = os.environ.get("FIRESTORE_COLLECTION", "perfumes")
 

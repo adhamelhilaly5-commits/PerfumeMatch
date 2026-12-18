@@ -20,7 +20,8 @@ def health():
     return jsonify({
         "status": "ok",
         "service": "PerfumeMatch API",
-        "ai_ready": engine_ready
+        "ai_ready": engine_ready,
+        "firebase_ready": app.config.get("FIREBASE_READY", False)
     })
 
 
