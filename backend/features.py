@@ -235,9 +235,12 @@ def init_features(app, m):  # m = موديول main.py
     @app.before_request
     def require_login():
         path = request.path
-        if request.method == "OPTIONS" or not path.startswith("/api/") or path.startswith("/api/auth/"):
-            return None
-        if path == "/api/health":
+        if (
+            request.method == "OPTIONS"
+            or not path.startswith("/api/")
+            or path.startswith("/api/auth/")
+            or path in ("/api/health", "/api/firebase/status")
+        ):
             return None
         token = request.headers.get("Authorization", "").removeprefix("Bearer ")
         try:
