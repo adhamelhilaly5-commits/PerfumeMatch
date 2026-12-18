@@ -25,7 +25,11 @@ except ImportError:
 
 BASE_DIR = Path(__file__).parent
 CSV_FILE = BASE_DIR / "perfumes_enriched.csv"
-CACHE_FILE = BASE_DIR / ".cache" / "perfumes.json"
+CACHE_FILE = (
+    Path("/tmp/perfumes.json")
+    if os.environ.get("VERCEL")
+    else BASE_DIR / ".cache" / "perfumes.json"
+)
 
 
 def _clean(record):
@@ -43,7 +47,11 @@ def get_firebase_credential():
 
     raw_json = os.environ.get("FIREBASE_CREDENTIALS_JSON")
     if raw_json:
-        return credentials.Certificate(json.loads(raw_json))
+        parsed = json.loads(raw_json)
+        private_key = parsed.get("private_key")
+        if isinstance(private_key, str):
+            parsed["private_key"] = private_key.replace("\\n", "\n")
+        return credentials.Certificate(parsed)
 
     cred_path = Path(os.environ.get("FIREBASE_CREDENTIALS", "serviceAccountKey.json"))
     if not cred_path.is_absolute():
@@ -92,17 +100,6 @@ def load_perfumes():
         rows = _read_cache()
         if rows:
             source = "firestore-cache"
-        else:
-            try:
-                rows = _load_firestore()
-                if rows:
-                    _write_cache(rows)
-                    source = "firestore"
-                else:
-                    rows = None
-            except Exception as error:
-                print(f"[data_source] Firestore unavailable ({error}); using CSV.")
-                rows = None
 
     if not rows:
         rows = _load_csv()

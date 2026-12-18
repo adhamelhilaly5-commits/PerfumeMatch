@@ -2,6 +2,7 @@ from flask import Flask, request, jsonify
 from urllib.parse import quote_plus
 import re
 import os
+import json
 
 import numpy as np
 from functools import lru_cache
@@ -20,7 +21,7 @@ def health():
     return jsonify({
         "status": "ok",
         "service": "PerfumeMatch API",
-        "ai_ready": engine_ready,
+        "ai_ready": embeddings_ready,
         "firebase_ready": app.config.get("FIREBASE_READY", False),
         "firebase_error": app.config.get("FIREBASE_ERROR")
     })
@@ -58,6 +59,32 @@ MODEL_NAME = "sentence-transformers/all-MiniLM-L6-v2"
 model = None
 DIM = 384
 engine_ready = False
+embeddings_ready = False
+precomputed_ids = None
+
+
+def load_precomputed_embeddings():
+    global embeddings_ready, precomputed_ids, perfume_embeddings, id_to_index, all_notes
+    embeddings_file = BASE_DIR / "perfume_embeddings.npy"
+    ids_file = BASE_DIR / "perfume_embedding_ids.json"
+    if not embeddings_file.exists() or not ids_file.exists():
+        return False
+    try:
+        arr = np.load(embeddings_file, mmap_mode="r", allow_pickle=False)
+        precomputed_ids = json.loads(ids_file.read_text(encoding="utf-8"))
+        if arr.shape != (len(precomputed_ids), DIM):
+            return False
+        current_ids = [p["id"] for p in perfumes]
+        if current_ids != precomputed_ids:
+            return False
+        perfume_embeddings = arr
+        id_to_index = {p["id"]: i for i, p in enumerate(perfumes)}
+        all_notes = set().union(*(get_notes(p) for p in perfumes))
+        embeddings_ready = True
+        return True
+    except Exception as error:
+        print(f"[main] Precomputed embeddings unavailable ({type(error).__name__}).")
+        return False
 
 
 def ensure_engine():
@@ -68,8 +95,23 @@ def ensure_engine():
         from onnx_engine import OnnxSentenceEncoder
         model = OnnxSentenceEncoder(BASE_DIR / "onnx_model")
         DIM = model.dimension
-        rebuild_engine()
         engine_ready = True
+        if not embeddings_ready:
+            if not load_precomputed_embeddings():
+                if not load_precomputed_embeddings():
+                    if not load_precomputed_embeddings():
+                        rebuild_engine()
+        return
+    except Exception:
+        pass
+    try:
+        from sentence_transformers import SentenceTransformer
+        model = SentenceTransformer(MODEL_NAME, device="cpu")
+        DIM = model.get_sentence_embedding_dimension()
+        engine_ready = True
+        if not embeddings_ready:
+            if not load_precomputed_embeddings():
+                rebuild_engine()
     except Exception as error:
         print(f"[main] Sentence-BERT unavailable ({type(error).__name__}).")
 
@@ -110,7 +152,8 @@ def rebuild_engine():
     perfume_embeddings = np.asarray(vectors, dtype=np.float32).reshape(-1, DIM)
 
 
-rebuild_engine()
+if not load_precomputed_embeddings():
+    rebuild_engine()
 
 
 @lru_cache(maxsize=256)
@@ -179,7 +222,6 @@ def home():
 
 @app.route("/api/search", methods=["GET"])
 def search():
-    ensure_engine()
     name = request.args.get("name", "").strip().lower()
 
     if not name:
@@ -236,7 +278,6 @@ def preferences():
 
 @app.route("/api/recommend", methods=["POST"])
 def recommend():
-    ensure_engine()
     data = request.get_json(silent=True) or {}
 
     raw_gender = str(data.get("gender", "")).strip()
@@ -270,6 +311,8 @@ def recommend():
                 liked.add(note)
 
     liked -= disliked
+    if liked:
+        ensure_engine()
 
     if season == "fall":
         season = "autumn"
@@ -448,7 +491,6 @@ def suggestions():
 
 @app.route("/api/similar", methods=["GET"])
 def similar():
-    ensure_engine()
     perfume_id = request.args.get("id", "")
 
     index = id_to_index.get(perfume_id)

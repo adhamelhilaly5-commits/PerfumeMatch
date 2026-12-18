@@ -18,36 +18,59 @@ from data_source import CACHE_FILE, get_firebase_credential
 def init_features(app, m):  # m = موديول main.py
     if os.environ.get("USE_FIREBASE", "1") != "1":
         app.config["FIREBASE_READY"] = False
+        app.config["FIREBASE_ERROR"] = None
         @app.get("/api/auth/status")
         def auth_status_disabled():
             return jsonify({"message": "Authentication disabled"}), 503
 
         return
 
-    try:
-        if not firebase_admin._apps:
-            firebase_admin.initialize_app(get_firebase_credential())
-        db = firestore.client()
-    except Exception as error:
-        app.config["FIREBASE_READY"] = False
-        app.config["FIREBASE_ERROR"] = type(error).__name__
-        print(f"[features] Firebase unavailable; auth features disabled ({type(error).__name__}).")
-        db = None
+    db_state = {"client": None}
 
-        @app.get("/api/auth/status")
-        def auth_status_unavailable():
-            return jsonify({"message": "Authentication unavailable"}), 503
+    def get_db():
+        if db_state["client"] is not None:
+            return db_state["client"]
+        try:
+            if not firebase_admin._apps:
+                firebase_admin.initialize_app(get_firebase_credential())
+            db_state["client"] = firestore.client()
+            app.config["FIREBASE_READY"] = True
+            app.config["FIREBASE_ERROR"] = None
+            return db_state["client"]
+        except Exception as error:
+            app.config["FIREBASE_READY"] = False
+            app.config["FIREBASE_ERROR"] = type(error).__name__
+            raise RuntimeError("Firebase unavailable") from error
 
-        return
-    app.config["FIREBASE_READY"] = True
+    class LazyFirestore:
+        def collection(self, name):
+            return get_db().collection(name)
+
+    db = LazyFirestore()
+
+    @app.get("/api/auth/status")
+    def auth_status():
+        try:
+            get_db()
+            return jsonify({"status": "ready"})
+        except RuntimeError as error:
+            return jsonify({"message": str(error)}), 503
+
+    @app.get("/api/firebase/status")
+    def firebase_status():
+        try:
+            get_db()
+            return jsonify({"status": "ready"})
+        except RuntimeError as error:
+            return jsonify({"message": str(error)}), 503
+
     admins = {e.strip().lower() for e in os.environ.get("ADMIN_EMAILS", "").split(",") if e.strip()}
     perfume_col = os.environ.get("FIRESTORE_COLLECTION", "perfumes")
 
-    key_file = CACHE_FILE.parent / "secret.key"
-    if not key_file.exists():
-        key_file.parent.mkdir(exist_ok=True)
-        key_file.write_text(secrets.token_hex(32))
-    signer = URLSafeTimedSerializer(os.environ.get("SECRET_KEY") or key_file.read_text())
+    secret_key = os.environ.get("SECRET_KEY")
+    if not secret_key:
+        secret_key = secrets.token_hex(32)
+    signer = URLSafeTimedSerializer(secret_key)
 
     def login_required(admin=False):
         def wrap(view):
