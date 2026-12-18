@@ -2,6 +2,7 @@
 .env
 .env.*
 !.env.example
+!backend/.env.example
 serviceAccountKey.json
 *serviceAccount*.json
 *firebase-adminsdk*.json
@@ -53,7 +54,7 @@ backend/upload_to_firebase.py
 backend/scripts/
 
 # Local run instructions
-backend/run*.txt
+backend/run__back.txt
 frontend/run*.txt
 
 # Logs

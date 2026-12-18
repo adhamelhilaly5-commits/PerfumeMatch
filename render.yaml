@@ -1,0 +1,24 @@
+services:
+  - type: web
+    name: perfumematch-api
+    runtime: python
+    rootDir: backend
+    plan: free
+    buildCommand: pip install --upgrade pip && pip install -r requirements.txt
+    startCommand: gunicorn --config gunicorn.conf.py main:app
+    healthCheckPath: /api/health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.11.9
+      - key: USE_FIREBASE
+        value: "1"
+      - key: FIRESTORE_COLLECTION
+        value: perfumes
+      - key: FIRESTORE_CACHE_HOURS
+        value: "24"
+      - key: FIREBASE_CREDENTIALS_JSON
+        sync: false
+      - key: SECRET_KEY
+        generateValue: true
+      - key: ADMIN_EMAILS
+        sync: false

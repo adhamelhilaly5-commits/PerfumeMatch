@@ -1,6 +1,7 @@
 from flask import Flask, request, jsonify
 from urllib.parse import quote_plus
 import re
+import os
 
 import numpy as np
 from sentence_transformers import SentenceTransformer
@@ -12,6 +13,16 @@ from data_source import load_perfumes, perfume_gender, normalize_gender
 
 # الداتا بتتقري من Firestore (أو من CSV كاحتياطي) - شوف data_source.py
 perfumes = load_perfumes()
+
+
+@app.get("/health")
+@app.get("/api/health")
+def health():
+    return jsonify({
+        "status": "ok",
+        "service": "PerfumeMatch API",
+        "ai_ready": model is not None
+    })
 
 
 # ---------------------------------------------------------------------------
@@ -43,8 +54,13 @@ def get_notes(perfume):
 # Semantic recommendation engine
 PYRAMID_WEIGHTS = {"top": 1, "heart": 2, "base": 3}
 MODEL_NAME = "sentence-transformers/all-MiniLM-L6-v2"
-model = SentenceTransformer(MODEL_NAME, device="cpu")
-DIM = model.get_sentence_embedding_dimension()
+try:
+    model = SentenceTransformer(MODEL_NAME, device="cpu")
+    DIM = model.get_sentence_embedding_dimension()
+except Exception as error:
+    print(f"[main] Sentence-BERT unavailable; recommendation engine disabled ({type(error).__name__}).")
+    model = None
+    DIM = 384
 
 
 def normalize(vector):
@@ -57,7 +73,7 @@ def note_text(notes):
 
 
 def rebuild_engine():
-    global perfume_embeddings, similarity_matrix, id_to_index, all_notes
+    global perfume_embeddings, id_to_index, all_notes
     groups = []
     for perfume in perfumes:
         layers = [(split_list(perfume.get(layer + "_notes", "")), weight)
@@ -67,19 +83,23 @@ def rebuild_engine():
             layers = [(get_notes(perfume), 1)]
         groups.append([(note_text(notes), weight) for notes, weight in layers])
     texts = sorted({text for group in groups for text, _ in group})
-    encoded = model.encode(texts, batch_size=32, normalize_embeddings=True,
-                           convert_to_numpy=True, show_progress_bar=True) if texts else []
+    encoded = (
+        model.encode(texts, batch_size=32, normalize_embeddings=True,
+                     convert_to_numpy=True, show_progress_bar=True)
+        if model is not None and texts else []
+    )
     lookup = dict(zip(texts, encoded))
     vectors = [normalize(sum((lookup[text] * weight for text, weight in group),
                              np.zeros(DIM, dtype=np.float32))) for group in groups]
     perfume_embeddings = np.asarray(vectors, dtype=np.float32).reshape(-1, DIM)
-    similarity_matrix = np.clip(perfume_embeddings @ perfume_embeddings.T, 0, 1)
     id_to_index = {p["id"]: i for i, p in enumerate(perfumes)}
     all_notes = set().union(*(get_notes(p) for p in perfumes))
 
 
 @lru_cache(maxsize=256)
 def encode_preferences(notes):
+    if model is None:
+        return np.zeros(DIM, dtype=np.float32)
     return model.encode([note_text(notes)], normalize_embeddings=True,
                         convert_to_numpy=True, show_progress_bar=False)[0]
 
@@ -96,7 +116,7 @@ rebuild_engine()
 
 def similar_to(index, exclude_notes=None, limit=5, gender=""):
     """Top perfumes most similar to perfumes[index] using cosine similarity."""
-    scores = similarity_matrix[index]
+    scores = np.clip(perfume_embeddings @ perfume_embeddings[index], 0, 1)
     results = []
 
     for other_index in np.argsort(-scores):
@@ -442,4 +462,8 @@ init_features(app, sys.modules[__name__])
 
 
 if __name__ == "__main__":
-    app.run(host="127.0.0.1", port=5000, debug=True)
+    app.run(
+        host="0.0.0.0",
+        port=int(os.environ.get("PORT", "5000")),
+        debug=os.environ.get("FLASK_DEBUG", "0") == "1",
+    )

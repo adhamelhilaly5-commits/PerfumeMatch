@@ -16,9 +16,19 @@ from data_source import CACHE_FILE, get_firebase_credential
 
 
 def init_features(app, m):  # m = موديول main.py
-    if not firebase_admin._apps:
-        firebase_admin.initialize_app(get_firebase_credential())
-    db = firestore.client()
+    try:
+        if not firebase_admin._apps:
+            firebase_admin.initialize_app(get_firebase_credential())
+        db = firestore.client()
+    except Exception as error:
+        print(f"[features] Firebase unavailable; auth features disabled ({type(error).__name__}).")
+        db = None
+
+        @app.get("/api/auth/status")
+        def auth_status_unavailable():
+            return jsonify({"message": "Authentication unavailable"}), 503
+
+        return
     admins = {e.strip().lower() for e in os.environ.get("ADMIN_EMAILS", "").split(",") if e.strip()}
     perfume_col = os.environ.get("FIRESTORE_COLLECTION", "perfumes")
 
@@ -164,6 +174,8 @@ def init_features(app, m):  # m = موديول main.py
     def require_login():
         path = request.path
         if request.method == "OPTIONS" or not path.startswith("/api/") or path.startswith("/api/auth/"):
+            return None
+        if path == "/api/health":
             return None
         token = request.headers.get("Authorization", "").removeprefix("Bearer ")
         try:
