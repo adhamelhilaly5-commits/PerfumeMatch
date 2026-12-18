@@ -3,6 +3,8 @@ from urllib.parse import quote_plus
 import re
 import os
 import json
+from pathlib import Path
+from urllib.request import urlopen
 
 import numpy as np
 from functools import lru_cache
@@ -70,6 +72,22 @@ def load_precomputed_embeddings():
     global embeddings_ready, precomputed_ids, perfume_embeddings, id_to_index, all_notes, embeddings_error
     embeddings_file = BASE_DIR / "perfume_embeddings.npy"
     ids_file = BASE_DIR / "perfume_embedding_ids.json"
+    if os.environ.get("VERCEL") and (
+        not embeddings_file.exists() or not ids_file.exists()
+    ):
+        tmp_embeddings = Path("/tmp/perfume_embeddings.npy")
+        tmp_ids = Path("/tmp/perfume_embedding_ids.json")
+        try:
+            base_url = "https://raw.githubusercontent.com/adhamelhilaly5-commits/PerfumeMatch/main/backend"
+            with urlopen(base_url + "/perfume_embeddings.npy", timeout=30) as response:
+                tmp_embeddings.write_bytes(response.read())
+            with urlopen(base_url + "/perfume_embedding_ids.json", timeout=30) as response:
+                tmp_ids.write_bytes(response.read())
+            embeddings_file = tmp_embeddings
+            ids_file = tmp_ids
+        except Exception as error:
+            embeddings_error = type(error).__name__
+            return False
     if not embeddings_file.exists() or not ids_file.exists():
         embeddings_error = "missing-files"
         return False
