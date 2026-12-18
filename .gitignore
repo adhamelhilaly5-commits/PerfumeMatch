@@ -54,7 +54,7 @@ backend/upload_to_firebase.py
 backend/scripts/
 
 # Local run instructions
-backend/run__back.txt
+backend/run __back.txt
 frontend/run*.txt
 
 # Logs
