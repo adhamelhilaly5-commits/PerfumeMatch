@@ -21,7 +21,8 @@ def health():
         "status": "ok",
         "service": "PerfumeMatch API",
         "ai_ready": engine_ready,
-        "firebase_ready": app.config.get("FIREBASE_READY", False)
+        "firebase_ready": app.config.get("FIREBASE_READY", False),
+        "firebase_error": app.config.get("FIREBASE_ERROR")
     })
 
 

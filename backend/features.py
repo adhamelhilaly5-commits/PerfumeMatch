@@ -30,6 +30,7 @@ def init_features(app, m):  # m = موديول main.py
         db = firestore.client()
     except Exception as error:
         app.config["FIREBASE_READY"] = False
+        app.config["FIREBASE_ERROR"] = type(error).__name__
         print(f"[features] Firebase unavailable; auth features disabled ({type(error).__name__}).")
         db = None
 
