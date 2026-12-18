@@ -21,7 +21,8 @@ def health():
     return jsonify({
         "status": "ok",
         "service": "PerfumeMatch API",
-        "ai_ready": embeddings_ready,
+        "ai_ready": engine_ready,
+        "embeddings_ready": embeddings_ready,
         "firebase_ready": app.config.get("FIREBASE_READY", False),
         "firebase_error": app.config.get("FIREBASE_ERROR")
     })
