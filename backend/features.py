@@ -108,6 +108,11 @@ def init_features(app, m):  # m = موديول main.py
         token = signer.dumps({"uid": uid, "email": email})
         return jsonify({"token": token, "email": email, "admin": email in admins})
 
+    def firestore_error(error):
+        app.config["FIREBASE_ERROR"] = type(error).__name__
+        print(f"[features] Firestore unavailable ({type(error).__name__}).")
+        return jsonify({"message": "Firestore unavailable"}), 503
+
     @app.post("/api/auth/register")
     def register():
         email, password, uid = credentials_from_request()
@@ -118,12 +123,17 @@ def init_features(app, m):  # m = موديول main.py
                 {"email": email, "password": generate_password_hash(password)})
         except AlreadyExists:
             return jsonify({"message": "Email already registered"}), 409
+        except Exception as error:
+            return firestore_error(error)
         return session(uid, email)
 
     @app.post("/api/auth/login")
     def login():
         email, password, uid = credentials_from_request()
-        data = db.collection("users").document(uid).get().to_dict() or {}
+        try:
+            data = db.collection("users").document(uid).get().to_dict() or {}
+        except Exception as error:
+            return firestore_error(error)
         if not data.get("password") or not check_password_hash(data["password"], password):
             return jsonify({"message": "Wrong email or password"}), 401
         return session(uid, email)
@@ -131,7 +141,10 @@ def init_features(app, m):  # m = موديول main.py
     @app.get("/api/me")
     @login_required()
     def me():
-        data = user_doc().get().to_dict() or {}
+        try:
+            data = user_doc().get().to_dict() or {}
+        except Exception as error:
+            return firestore_error(error)
         return jsonify({"admin": g.admin, "preferences": data.get("preferences")})
 
     @app.put("/api/me/preferences")
@@ -139,7 +152,10 @@ def init_features(app, m):  # m = موديول main.py
     def save_preferences():
         keys = ("liked_notes", "disliked_notes", "season", "time", "occasion", "style", "extra", "gender")
         prefs = {k: str(body().get(k, ""))[:500] for k in keys}
-        user_doc().set({"preferences": prefs}, merge=True)
+        try:
+            user_doc().set({"preferences": prefs}, merge=True)
+        except Exception as error:
+            return firestore_error(error)
         return jsonify({"message": "Saved"})
 
     @app.post("/api/me/react")
@@ -149,7 +165,10 @@ def init_features(app, m):  # m = موديول main.py
         if d.get("value") not in ("like", "dislike"):
             return jsonify({"message": "Bad value"}), 400
         key = f'{d.get("name", "")} - {d.get("house", "")}'[:200].replace("/", " ")
-        user_doc().collection("reactions").document(key).set({"value": d["value"]})
+        try:
+            user_doc().collection("reactions").document(key).set({"value": d["value"]})
+        except Exception as error:
+            return firestore_error(error)
         return jsonify({"message": "Saved"})
 
     @app.post("/api/feedback")
@@ -158,7 +177,10 @@ def init_features(app, m):  # m = موديول main.py
         text = str(body().get("text", "")).strip()[:1000]
         if not text:
             return jsonify({"message": "Empty feedback"}), 400
-        db.collection("feedback").add({"text": text, "email": g.user.get("email", ""), "status": "pending"})
+        try:
+            db.collection("feedback").add({"text": text, "email": g.user.get("email", ""), "status": "pending"})
+        except Exception as error:
+            return firestore_error(error)
         return jsonify({"message": "Sent"})
 
     @app.get("/api/admin/feedback")
@@ -224,9 +246,12 @@ def init_features(app, m):  # m = موديول main.py
         keys = ("liked_notes", "disliked_notes", "season", "time", "occasion", "style", "extra", "gender")
         prefs = {k: str(body().get(k, ""))[:500] for k in keys}
         if any(prefs.values()):
-            user_doc().set({"preferences": prefs}, merge=True)
-            stored = user_doc().get().to_dict()["preferences"]
-            request._cached_json = (stored, stored)  # المحرك يستخدم النسخة المخزنة
+            try:
+                user_doc().set({"preferences": prefs}, merge=True)
+                stored = user_doc().get().to_dict()["preferences"]
+                request._cached_json = (stored, stored)  # المحرك يستخدم النسخة المخزنة
+            except Exception as error:
+                return firestore_error(error)
         return original_recommend()
 
     app.view_functions["recommend"] = recommendation
