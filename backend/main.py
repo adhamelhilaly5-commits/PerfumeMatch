@@ -4,12 +4,11 @@ import re
 import os
 
 import numpy as np
-from sentence_transformers import SentenceTransformer
 from functools import lru_cache
 
 app = Flask(__name__)
 
-from data_source import load_perfumes, perfume_gender, normalize_gender
+from data_source import BASE_DIR, load_perfumes, perfume_gender, normalize_gender
 
 # الداتا بتتقري من Firestore (أو من CSV كاحتياطي) - شوف data_source.py
 perfumes = load_perfumes()
@@ -55,12 +54,21 @@ def get_notes(perfume):
 PYRAMID_WEIGHTS = {"top": 1, "heart": 2, "base": 3}
 MODEL_NAME = "sentence-transformers/all-MiniLM-L6-v2"
 try:
-    model = SentenceTransformer(MODEL_NAME, device="cpu")
-    DIM = model.get_sentence_embedding_dimension()
+    from onnx_engine import OnnxSentenceEncoder
+    model = OnnxSentenceEncoder(BASE_DIR / "onnx_model")
+    DIM = model.dimension
 except Exception as error:
-    print(f"[main] Sentence-BERT unavailable; recommendation engine disabled ({type(error).__name__}).")
-    model = None
-    DIM = 384
+    try:
+        from sentence_transformers import SentenceTransformer
+        model = SentenceTransformer(MODEL_NAME, device="cpu")
+        DIM = model.get_sentence_embedding_dimension()
+    except Exception as fallback_error:
+        print(
+            "[main] Sentence-BERT unavailable; recommendation engine disabled "
+            f"({type(error).__name__}/{type(fallback_error).__name__})."
+        )
+        model = None
+        DIM = 384
 
 
 def normalize(vector):

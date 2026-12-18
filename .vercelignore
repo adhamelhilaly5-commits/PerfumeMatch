@@ -1,0 +1,10 @@
+.git
+.github
+frontend/node_modules
+frontend/dist
+backend/__pycache__
+backend/.cache
+backend/.env
+backend/serviceAccountKey.json
+backend/*.JSON
+backend/perfumes.csv

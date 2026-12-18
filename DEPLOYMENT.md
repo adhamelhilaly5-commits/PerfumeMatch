@@ -3,14 +3,14 @@
 ## Architecture
 
 - Frontend: React/Vite on Vercel
-- Backend: Flask/Gunicorn on Render
+- Backend: Flask Python Function on Vercel
 - Database and authentication data: Firebase Firestore
 - Images: Cloudinary URLs
 - Source control: GitHub, automatic deploy from `main`
 
-## Render environment variables
+## Vercel environment variables
 
-Set these in the Render service dashboard:
+Set these in the Vercel project dashboard:
 
 | Variable | Purpose |
 |---|---|
@@ -23,18 +23,17 @@ Set these in the Render service dashboard:
 
 Do not set or print `FIREBASE_CREDENTIALS_JSON` in source files or logs.
 
-Render configuration: [render.yaml](render.yaml)
+The root [vercel.json](vercel.json) deploys the React frontend and Flask `/api` function together.
+The backend uses the quantized ONNX copy of `all-MiniLM-L6-v2` to avoid the PyTorch runtime.
 
 ## Vercel configuration
 
-The frontend root is `frontend`. Vercel should use:
+Deploy from the repository root.
 
-- Framework preset: Vite
-- Build command: `npm run build`
-- Output directory: `dist`
-- Install command: `npm install`
-
-API requests are proxied by [frontend/vercel.json](frontend/vercel.json) to the Render service URL.
+- Build command: `cd frontend && npm install && npm run build`
+- Output directory: `frontend/dist`
+- API entrypoint: `api/index.py`
+- Python dependencies: repository root `requirements.txt`
 
 ## Local validation
 
